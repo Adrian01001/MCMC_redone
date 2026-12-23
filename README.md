@@ -26,6 +26,13 @@ with a coupled-MCMC template for meeting-time distributions.
   continuous, the default `meeting="topology"` test compares rooted
   topologies; `meeting="exact"` additionally requires identical ages.
   Replicates that do not meet by `max_steps` are right-censored (`None`).
+- `phylotree/likelihood.py` — Felsenstein's pruning algorithm:
+  `log_likelihood(tree, alignment, model)` and `site_log_likelihoods(...)`
+  score tip data (dict of tip label -> sequence) on any tree, using branch
+  lengths from node ages. `JukesCantor(rate)` is included; other models only
+  need `pi` and `transition(t)`. Partial likelihoods are rescaled at each
+  internal node to avoid underflow. Gaps/missing codes and IUPAC ambiguity
+  codes are supported.
 
 ## Example
 
@@ -45,6 +52,11 @@ def make_initial(rng):
 
 coupled = coupled_meeting_times(make_initial, n_replicates=100, max_steps=10_000, seed=2)
 print(coupled.summary())
+
+from phylotree import JukesCantor, log_likelihood
+
+alignment = {tip.label: "ACGT" for tip in tree.tips()}
+print(log_likelihood(tree, alignment, JukesCantor(rate=0.5)))
 ```
 
 See `examples/demo.py` for a runnable version.
@@ -57,4 +69,6 @@ python3 -m unittest discover -s tests -v
 
 The suite checks tree invariants, exact forward/reverse reversibility of both
 proposal types (including the SPR age-interval Hastings factor), validity of
-sampled states, and the coupled meeting-time template.
+sampled states, the coupled meeting-time template, and the pruning algorithm
+(against brute-force enumeration over internal node states and an independent
+matrix exponential, plus underflow scaling).
